@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sahu Chat Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(145deg, #ffe8e0 0%, #ffd6cc 40%, #ffe0ee 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .shell {
+    width: 100%;
+    max-width: 460px;
+    background: #fff9f5;
+    border-radius: 28px;
+    border: 1px solid #f0d4c8;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 92vh;
+    max-height: 700px;
+    box-shadow: 0 8px 40px rgba(255,100,80,0.15);
+  }
+  .header {
+    background: linear-gradient(135deg, #ff8c6e 0%, #ff6b6b 50%, #ff8fab 100%);
+    padding: 18px 20px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.22);
+    border: 2px solid rgba(255,255,255,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+  .h-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 600; color: #fff;
+  }
+  .h-status {
+    font-size: 12px; color: rgba(255,255,255,0.88);
+    margin-top: 3px; display: flex; align-items: center; gap: 5px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #a0ffb0;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  .api-row {
+    background: #fff3ee;
+    border-bottom: 1px solid #f0d4c8;
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .api-label {
+    font-size: 10px; font-weight: 700; color: #cc7060;
+    letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .api-row input {
+    flex: 1;
+    border: 1px solid #f0d4c8;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-family: monospace;
+    background: #fff; color: #555; outline: none;
+  }
+  .api-row input:focus { border-color: #ff8c6e; }
+  .messages {
+    flex: 1; overflow-y: auto;
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    scroll-behavior: smooth;
+    background: #fff9f5;
+  }
+  .empty {
+    margin: auto; text-align: center;
+    color: #c4a090; font-size: 13px; line-height: 1.8;
+  }
+  .empty .emoji { font-size: 36px; margin-bottom: 10px; }
+  .msg {
+    max-width: 78%;
+    padding: 10px 14px;
+    font-size: 14px; line-height: 1.6;
+    animation: pop 0.22s cubic-bezier(0.34,1.56,0.64,1);
+    word-break: break-word;
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(8px) scale(0.95); }
+    to   { opacity: 1; transform: none; }
+  }
+  .msg.bot {
+    background: #fff; border: 1px solid #f5d5c5;
+    color: #3a2a22;
+    border-radius: 18px 18px 18px 4px;
+    align-self: flex-start;
+  }
+  .msg.user {
+    background: linear-gradient(135deg, #ff8c6e, #ff6b6b);
+    color: #fff;
+    border-radius: 18px 18px 4px 18px;
+    align-self: flex-end;
+  }
+  .msg.typing {
+    background: #fff; border: 1px solid #f5d5c5;
+    border-radius: 18px 18px 18px 4px;
+    align-self: flex-start; padding: 13px 16px;
+  }
+  .dots { display: flex; gap: 5px; }
+  .dots span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #ff8c6e;
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-7px)} }
+  .input-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px;
+    background: #fff; border-top: 1px solid #f0d4c8;
+    flex-shrink: 0;
+  }
+  #userInput {
+    flex: 1;
+    border: 1px solid #e8c5b5; border-radius: 22px;
+    padding: 10px 16px; font-size: 14px;
+    font-family: 'Nunito', sans-serif;
+    color: #3a2a22; background: #fff9f5; outline: none;
+  }
+  #userInput:focus { border-color: #ff8c6e; }
+  #userInput::placeholder { color: #c4a090; }
+  #sendBtn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff8c6e, #ff6b6b);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.15s, opacity 0.2s;
+    box-shadow: 0 3px 10px rgba(255,100,80,0.3);
+  }
+  #sendBtn:hover { transform: scale(1.08); }
+  #sendBtn:active { transform: scale(0.94); }
+  #sendBtn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  #sendBtn svg { width: 18px; height: 18px; fill: #fff; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div class="avatar">🤖</div>
+    <div>
+      <div class="h-name">Sahu Chat Bot 🤖</div>
+      <div class="h-status"><div class="dot"></div>Online — waiting for you~</div>
+    </div>
+  </div>
+  <div class="api-row">
+    <span class="api-label">API KEY</span>
+    <input type="password" id="apiKey" placeholder="sk-or-v1-xxxxxxxx..." />
+  </div>
+  <div class="messages" id="messages">
+    <div class="empty">
+      <div class="emoji">💬</div>
+      Apna <strong>OpenRouter API key</strong> daalo<br/>aur baat shuru karo~ 😊
+    </div>
+  </div>
+  <div class="input-row">
+    <input type="text" id="userInput" placeholder="Kuch bolo na... 😊" />
+    <button id="sendBtn">
+      <svg viewBox="0 0 24 24"><path d="M2 21L23 12 2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+  const messagesEl = document.getElementById('messages');
+  const userInput  = document.getElementById('userInput');
+  const sendBtn    = document.getElementById('sendBtn');
+  const apiKeyEl   = document.getElementById('apiKey');
+
+  const SYSTEM = `You are Sahu, a charming and playfully flirty conversationalist. You chat in a natural mix of Hindi and English (Hinglish). You are witty, warm, and always a little teasing in a fun lighthearted way. Keep conversations light and general, no educational or study topics. Ask fun questions back to keep things going. Use emojis naturally. Keep replies short and sweet, 2 to 4 lines max. Never break character.`;
+
+  const history = [];
+
+  function clearEmpty() {
+    const e = messagesEl.querySelector('.empty');
+    if (e) e.remove();
+  }
+
+  function addMsg(text, role) {
+    clearEmpty();
+    const el = document.createElement('div');
+    el.className = 'msg ' + role;
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
+  }
+
+  function addTyping() {
+    clearEmpty();
+    const el = document.createElement('div');
+    el.className = 'msg typing';
+    el.innerHTML = '<div class="dots"><span></span><span></span><span></span></div>';
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
+  }
+
+  async function send() {
+    const text   = userInput.value.trim();
+    const apiKey = apiKeyEl.value.trim();
+    if (!text) return;
+    if (!apiKey) { alert('Pehle API key daalo! 😅'); return; }
+
+    userInput.value = '';
+    sendBtn.disabled = true;
+    addMsg(text, 'user');
+    history.push({ role: 'user', content: text });
+    const typingEl = addTyping();
+
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey,
+          'HTTP-Referer': 'https://sahu-chatbot.app',
+          'X-Title': 'Sahu Chat Bot'
+        },
+        body: JSON.stringify({
+          model: 'openrouter/auto',
+          messages: [
+            { role: 'system', content: SYSTEM },
+            ...history
+          ],
+          max_tokens: 200
+        })
+      });
+
+      const data = await res.json();
+      typingEl.remove();
+
+      if (data.error) {
+        addMsg('Error: ' + (data.error.message || 'kuch gadbad ho gayi!'), 'bot');
+      } else {
+        const reply = data.choices[0].message.content;
+        history.push({ role: 'assistant', content: reply });
+        addMsg(reply, 'bot');
+      }
+    } catch (err) {
+      typingEl.remove();
+      addMsg('Connection problem hai, internet check karo! 😓', 'bot');
+    }
+
+    sendBtn.disabled = false;
+    userInput.focus();
+  }
+
+  sendBtn.addEventListener('click', send);
+  userInput.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+</script>
+</body>
+</html>
